@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X（旧Twitter）公式仕様 文字数＆改行プレビューチェッカー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen py-8 px-4">
+  <div class="max-w-2xl mx-auto space-y-5">
+    <header class="space-y-1.5">
+      <span class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+        無料・登録不要・X公式重みカウント準拠
+      </span>
+      <h1 class="text-2xl font-bold text-white">X（旧Twitter）文字数＆スマホ改行チェッカー</h1>
+      <p class="text-sm text-slate-400">
+        全角2文字・半角1文字・URL一律23文字のX無料枠（280カウント）を正確に計算し、投稿前にオーバーを防ぎます。
+      </p>
+    </header>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <textarea id="postInput" rows="6" placeholder="ここにXに投稿する文章を入力してください..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3.5 text-sm text-white focus:border-sky-500 outline-none leading-relaxed"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-3">
+          <span>X重みカウント: <strong id="weightCount" class="text-base text-white">0</strong> / 280</span>
+          <span>残り（全角換算）: <strong id="remainJp" class="text-emerald-400">140</strong> 文字</span>
+        </div>
+        <span id="statusBadge" class="px-2.5 py-1 rounded-full font-bold bg-emerald-500/15 text-emerald-300">投稿OK</span>
+      </div>
+      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+        <div id="bar" class="h-full bg-sky-500 transition-all" style="width: 0%"></div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button id="copyBtn" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-sm font-semibold text-white">文章をコピー</button>
+        <button id="clearBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm text-slate-300">クリア</button>
+      </div>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
+      <div class="text-xs font-semibold text-slate-400">タイムライン表示プレビュー</div>
+      <div id="preview" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-sm text-slate-200 whitespace-pre-wrap leading-relaxed min-h-[80px]"></div>
+    </section>
+  </div>
+
+  <script>
+    const input = document.getElementById('postInput');
+    const weightEl = document.getElementById('weightCount');
+    const remainEl = document.getElementById('remainJp');
+    const badgeEl = document.getElementById('statusBadge');
+    const barEl = document.getElementById('bar');
+    const previewEl = document.getElementById('preview');
+
+    function calcXWeight(text) {
+      const urlRegex = /https?:\/\/[^\s]+/g;
+      const urls = text.match(urlRegex) || [];
+      const stripped = text.replace(urlRegex, '');
+      let weight = urls.length * 23;
+      for (const ch of stripped) {
+        const code = ch.codePointAt(0);
+        weight += code <= 0x7f ? 1 : 2;
+      }
+      return weight;
+    }
+
+    function update() {
+      const text = input.value;
+      const w = calcXWeight(text);
+      const remain = Math.floor((280 - w) / 2);
+      weightEl.textContent = w;
+      remainEl.textContent = remain;
+      previewEl.textContent = text || '（ここにプレビューが表示されます）';
+      barEl.style.width = Math.min(100, (w / 280) * 100) + '%';
+
+      if (w > 280) {
+        barEl.className = 'h-full bg-rose-500 transition-all';
+        badgeEl.className = 'px-2.5 py-1 rounded-full font-bold bg-rose-500/20 text-rose-300';
+        badgeEl.textContent = `${w - 280}オーバー（短縮が必要）`;
+        remainEl.className = 'text-rose-400';
+      } else {
+        barEl.className = 'h-full bg-sky-500 transition-all';
+        badgeEl.className = 'px-2.5 py-1 rounded-full font-bold bg-emerald-500/15 text-emerald-300';
+        badgeEl.textContent = '投稿OK';
+        remainEl.className = 'text-emerald-400';
+      }
+    }
+
+    input.addEventListener('input', update);
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(input.value);
+      document.getElementById('copyBtn').textContent = 'コピーしました！';
+      setTimeout(() => document.getElementById('copyBtn').textContent = '文章をコピー', 1500);
+    });
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      input.value = '';
+      update();
+    });
+    update();
+  </script>
+</body>
+</html>
